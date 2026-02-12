@@ -1,0 +1,1127 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<title>QQ农场 - 偷菜小游戏</title>
+<style>
+* { margin: 0; padding: 0; box-sizing: border-box; }
+body {
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  background: #4a8c3f;
+  color: #333;
+  max-width: 500px;
+  margin: 0 auto;
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  overflow-x: hidden;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+/* Top status bar */
+.status-bar {
+  background: linear-gradient(135deg, #2d5a1e, #3a7228);
+  color: #fff;
+  padding: 12px 16px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  box-shadow: 0 2px 8px rgba(0,0,0,0.3);
+  position: sticky;
+  top: 0;
+  z-index: 100;
+}
+.status-bar .level {
+  font-size: 16px;
+  font-weight: bold;
+}
+.status-bar .exp-bar {
+  width: 80px;
+  height: 8px;
+  background: rgba(255,255,255,0.3);
+  border-radius: 4px;
+  overflow: hidden;
+  margin-top: 2px;
+}
+.status-bar .exp-fill {
+  height: 100%;
+  background: #ffd700;
+  border-radius: 4px;
+  transition: width 0.5s;
+}
+.status-bar .coins {
+  font-size: 18px;
+  font-weight: bold;
+}
+
+/* Main content area */
+.content {
+  flex: 1;
+  padding: 12px;
+  padding-bottom: 70px;
+  overflow-y: auto;
+}
+
+/* Farm grid */
+.farm-title {
+  text-align: center;
+  color: #fff;
+  font-size: 16px;
+  margin-bottom: 10px;
+  text-shadow: 1px 1px 2px rgba(0,0,0,0.3);
+}
+.farm-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  max-width: 320px;
+  margin: 0 auto;
+}
+.plot {
+  background: linear-gradient(145deg, #8B5E3C, #6B4226);
+  border-radius: 12px;
+  aspect-ratio: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  position: relative;
+  border: 3px solid #5a3a1a;
+  box-shadow: inset 0 2px 4px rgba(0,0,0,0.3), 0 2px 6px rgba(0,0,0,0.2);
+  transition: transform 0.15s, box-shadow 0.15s;
+}
+.plot:active {
+  transform: scale(0.95);
+}
+.plot.empty {
+  background: linear-gradient(145deg, #7a5232, #5a3216);
+}
+.plot .plant-emoji {
+  font-size: 42px;
+  line-height: 1;
+  animation: sway 2s ease-in-out infinite;
+}
+.plot.mature .plant-emoji {
+  animation: bounce 0.6s ease-in-out infinite;
+}
+.plot .plot-label {
+  font-size: 11px;
+  color: #fff;
+  margin-top: 4px;
+  text-shadow: 1px 1px 1px rgba(0,0,0,0.5);
+}
+.plot .timer {
+  font-size: 10px;
+  color: #ffd700;
+  margin-top: 2px;
+}
+.plot.empty .plant-emoji {
+  font-size: 28px;
+  opacity: 0.5;
+}
+.plot .stolen-badge {
+  position: absolute;
+  top: 4px;
+  right: 4px;
+  font-size: 14px;
+}
+.plot .progress-bar {
+  width: 70%;
+  height: 5px;
+  background: rgba(0,0,0,0.3);
+  border-radius: 3px;
+  margin-top: 4px;
+  overflow: hidden;
+}
+.plot .progress-fill {
+  height: 100%;
+  background: linear-gradient(90deg, #7cfc00, #32cd32);
+  border-radius: 3px;
+  transition: width 1s linear;
+}
+.plot.mature .progress-fill {
+  background: linear-gradient(90deg, #ffd700, #ffa500);
+}
+
+@keyframes sway {
+  0%, 100% { transform: rotate(-2deg); }
+  50% { transform: rotate(2deg); }
+}
+@keyframes bounce {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-5px); }
+}
+@keyframes fadeUp {
+  0% { opacity: 1; transform: translateY(0); }
+  100% { opacity: 0; transform: translateY(-40px); }
+}
+.float-text {
+  position: fixed;
+  font-size: 20px;
+  font-weight: bold;
+  color: #ffd700;
+  text-shadow: 1px 1px 2px rgba(0,0,0,0.5);
+  pointer-events: none;
+  z-index: 999;
+  animation: fadeUp 1.2s ease-out forwards;
+}
+.float-text.fail {
+  color: #ff4444;
+}
+
+/* Friend list */
+.friend-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.friend-card {
+  background: rgba(255,255,255,0.95);
+  border-radius: 12px;
+  padding: 14px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  cursor: pointer;
+  transition: transform 0.15s;
+  box-shadow: 0 2px 8px rgba(0,0,0,0.15);
+}
+.friend-card:active {
+  transform: scale(0.97);
+}
+.friend-avatar {
+  font-size: 36px;
+  width: 50px;
+  height: 50px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: #e8f5e9;
+  border-radius: 50%;
+}
+.friend-info {
+  flex: 1;
+}
+.friend-name {
+  font-weight: bold;
+  font-size: 16px;
+}
+.friend-status {
+  font-size: 13px;
+  color: #666;
+  margin-top: 2px;
+}
+.friend-arrow {
+  font-size: 20px;
+  color: #999;
+}
+.back-btn {
+  background: rgba(255,255,255,0.2);
+  border: none;
+  color: #fff;
+  font-size: 14px;
+  padding: 6px 14px;
+  border-radius: 8px;
+  cursor: pointer;
+  margin-bottom: 10px;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+.back-btn:active {
+  background: rgba(255,255,255,0.3);
+}
+
+/* Shop */
+.shop-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.shop-item {
+  background: rgba(255,255,255,0.95);
+  border-radius: 12px;
+  padding: 14px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  box-shadow: 0 2px 8px rgba(0,0,0,0.15);
+}
+.shop-emoji {
+  font-size: 36px;
+  width: 50px;
+  text-align: center;
+}
+.shop-info {
+  flex: 1;
+}
+.shop-name {
+  font-weight: bold;
+  font-size: 15px;
+}
+.shop-desc {
+  font-size: 12px;
+  color: #666;
+  margin-top: 2px;
+}
+.shop-buy {
+  background: linear-gradient(135deg, #ff9800, #f57c00);
+  border: none;
+  color: #fff;
+  font-size: 14px;
+  font-weight: bold;
+  padding: 8px 14px;
+  border-radius: 8px;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.shop-buy:active {
+  filter: brightness(0.9);
+}
+.shop-buy:disabled {
+  background: #999;
+  cursor: not-allowed;
+}
+.shop-buy .lock {
+  font-size: 11px;
+  display: block;
+  color: #ffcdd2;
+}
+
+/* Seed selector modal */
+.modal-overlay {
+  position: fixed;
+  top: 0; left: 0; right: 0; bottom: 0;
+  background: rgba(0,0,0,0.5);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 200;
+  padding: 20px;
+}
+.modal {
+  background: #fff;
+  border-radius: 16px;
+  padding: 20px;
+  width: 100%;
+  max-width: 300px;
+  box-shadow: 0 8px 30px rgba(0,0,0,0.3);
+}
+.modal h3 {
+  text-align: center;
+  margin-bottom: 14px;
+  font-size: 18px;
+}
+.modal .seed-option {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px;
+  border-radius: 10px;
+  cursor: pointer;
+  margin-bottom: 6px;
+  transition: background 0.15s;
+}
+.modal .seed-option:active {
+  background: #e8f5e9;
+}
+.modal .seed-option .seed-emoji {
+  font-size: 28px;
+}
+.modal .seed-option .seed-info {
+  flex: 1;
+}
+.modal .seed-option .seed-name {
+  font-weight: bold;
+  font-size: 14px;
+}
+.modal .seed-option .seed-detail {
+  font-size: 11px;
+  color: #666;
+}
+.modal .seed-option .seed-cost {
+  font-size: 14px;
+  font-weight: bold;
+  color: #f57c00;
+}
+.modal .seed-option.locked {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+.modal .cancel-btn {
+  display: block;
+  width: 100%;
+  padding: 10px;
+  margin-top: 8px;
+  border: none;
+  background: #eee;
+  border-radius: 10px;
+  font-size: 15px;
+  cursor: pointer;
+}
+
+/* Toast */
+.toast {
+  position: fixed;
+  top: 60px;
+  left: 50%;
+  transform: translateX(-50%);
+  background: rgba(0,0,0,0.8);
+  color: #fff;
+  padding: 10px 20px;
+  border-radius: 20px;
+  font-size: 14px;
+  z-index: 300;
+  white-space: nowrap;
+  animation: toastIn 0.3s ease-out, toastOut 0.3s ease-in 1.7s forwards;
+}
+@keyframes toastIn {
+  from { opacity: 0; transform: translateX(-50%) translateY(-10px); }
+  to { opacity: 1; transform: translateX(-50%) translateY(0); }
+}
+@keyframes toastOut {
+  from { opacity: 1; }
+  to { opacity: 0; }
+}
+
+/* Bottom nav */
+.bottom-nav {
+  position: fixed;
+  bottom: 0;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 100%;
+  max-width: 500px;
+  background: #fff;
+  display: flex;
+  box-shadow: 0 -2px 10px rgba(0,0,0,0.15);
+  z-index: 100;
+}
+.nav-tab {
+  flex: 1;
+  padding: 8px 0 6px;
+  text-align: center;
+  cursor: pointer;
+  border: none;
+  background: none;
+  font-size: 12px;
+  color: #999;
+  transition: color 0.2s;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+}
+.nav-tab .nav-icon {
+  font-size: 22px;
+}
+.nav-tab.active {
+  color: #4a8c3f;
+  font-weight: bold;
+}
+
+/* Dog alert */
+.dog-alert {
+  position: fixed;
+  top: 0; left: 0; right: 0; bottom: 0;
+  background: rgba(0,0,0,0.6);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 250;
+  padding: 20px;
+}
+.dog-alert-box {
+  background: #fff;
+  border-radius: 16px;
+  padding: 24px;
+  text-align: center;
+  max-width: 280px;
+  box-shadow: 0 8px 30px rgba(0,0,0,0.3);
+}
+.dog-alert-box .dog-emoji {
+  font-size: 60px;
+  animation: shake 0.5s ease-in-out;
+}
+@keyframes shake {
+  0%, 100% { transform: rotate(0); }
+  25% { transform: rotate(-15deg); }
+  75% { transform: rotate(15deg); }
+}
+.dog-alert-box p {
+  margin: 12px 0;
+  font-size: 16px;
+  font-weight: bold;
+}
+.dog-alert-box .sub {
+  font-size: 13px;
+  color: #666;
+  font-weight: normal;
+}
+.dog-alert-box button {
+  margin-top: 14px;
+  background: linear-gradient(135deg, #4a8c3f, #3a7228);
+  border: none;
+  color: #fff;
+  padding: 10px 30px;
+  border-radius: 10px;
+  font-size: 15px;
+  cursor: pointer;
+}
+
+/* Inventory display */
+.inventory {
+  background: rgba(255,255,255,0.15);
+  border-radius: 10px;
+  padding: 10px;
+  margin-bottom: 12px;
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  justify-content: center;
+}
+.inv-item {
+  background: rgba(255,255,255,0.9);
+  border-radius: 8px;
+  padding: 4px 10px;
+  font-size: 13px;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+.inv-item .inv-count {
+  font-weight: bold;
+  color: #4a8c3f;
+}
+
+/* Level up animation */
+.level-up-overlay {
+  position: fixed;
+  top: 0; left: 0; right: 0; bottom: 0;
+  background: rgba(0,0,0,0.5);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 260;
+}
+.level-up-box {
+  background: linear-gradient(135deg, #ffd700, #ffb300);
+  border-radius: 20px;
+  padding: 30px;
+  text-align: center;
+  animation: popIn 0.4s ease-out;
+}
+@keyframes popIn {
+  0% { transform: scale(0.5); opacity: 0; }
+  100% { transform: scale(1); opacity: 1; }
+}
+.level-up-box .lu-emoji {
+  font-size: 50px;
+}
+.level-up-box .lu-text {
+  font-size: 22px;
+  font-weight: bold;
+  color: #5a3a1a;
+  margin-top: 8px;
+}
+.level-up-box .lu-sub {
+  font-size: 14px;
+  color: #6B4226;
+  margin-top: 4px;
+}
+.level-up-box button {
+  margin-top: 16px;
+  background: #5a3a1a;
+  border: none;
+  color: #ffd700;
+  padding: 10px 30px;
+  border-radius: 10px;
+  font-size: 15px;
+  font-weight: bold;
+  cursor: pointer;
+}
+</style>
+</head>
+<body>
+
+<div class="status-bar">
+  <div>
+    <div class="level" id="levelDisplay">Lv.1 农场新手</div>
+    <div class="exp-bar"><div class="exp-fill" id="expFill" style="width:0%"></div></div>
+  </div>
+  <div class="coins" id="coinsDisplay">💰 100</div>
+</div>
+
+<div class="content" id="content"></div>
+
+<nav class="bottom-nav">
+  <button class="nav-tab active" data-tab="farm" onclick="switchTab('farm')">
+    <span class="nav-icon">🏠</span>
+    <span>我的农场</span>
+  </button>
+  <button class="nav-tab" data-tab="friends" onclick="switchTab('friends')">
+    <span class="nav-icon">👥</span>
+    <span>好友</span>
+  </button>
+  <button class="nav-tab" data-tab="shop" onclick="switchTab('shop')">
+    <span class="nav-icon">🏪</span>
+    <span>商店</span>
+  </button>
+</nav>
+
+<script>
+// === Game Config ===
+const CROPS = {
+  cabbage:  { name: '白菜', seed: '🌱', stages: ['🌱','🌿','🥬','🥬'], growTime: 30, cost: 10, sell: 25, exp: 10, unlockLv: 1 },
+  carrot:   { name: '胡萝卜', seed: '🌱', stages: ['🌱','🌿','☘️','🥕'], growTime: 60, cost: 20, sell: 55, exp: 20, unlockLv: 1 },
+  tomato:   { name: '番茄', seed: '🌱', stages: ['🌱','🌿','🌸','🍅'], growTime: 90, cost: 35, sell: 90, exp: 35, unlockLv: 3 },
+  pumpkin:  { name: '南瓜', seed: '🌱', stages: ['🌱','🌿','🌻','🎃'], growTime: 120, cost: 50, sell: 130, exp: 50, unlockLv: 5 },
+};
+
+const LEVELS = [
+  { lv: 1, title: '农场新手', expNeeded: 0 },
+  { lv: 2, title: '初级农夫', expNeeded: 50 },
+  { lv: 3, title: '种菜能手', expNeeded: 150 },
+  { lv: 4, title: '农场达人', expNeeded: 350 },
+  { lv: 5, title: '偷菜高手', expNeeded: 600 },
+  { lv: 6, title: '农场大亨', expNeeded: 1000 },
+  { lv: 7, title: '传奇农神', expNeeded: 1600 },
+];
+
+const FRIENDS = [
+  { id: 'xiaoming', name: '小明', avatar: '👦', dog: '🐕' },
+  { id: 'xiaohong', name: '小红', avatar: '👧', dog: '🐩' },
+  { id: 'xiaogang', name: '小刚', avatar: '🧑', dog: '🦮' },
+];
+
+const DOG_CATCH_RATE = 0.25;
+
+const DOG_MESSAGES = [
+  '汪汪汪！抓到你了！🐾',
+  '小偷！站住！别跑！🐕‍🦺',
+  '你的偷菜技术还需要练练！',
+  '狗子正在巡逻，你被发现了！',
+  '呜呜呜～主人！有人偷菜！',
+];
+
+// === Game State ===
+let gameState = null;
+let currentTab = 'farm';
+let currentFriendId = null;
+let updateTimer = null;
+
+function getDefaultState() {
+  return {
+    coins: 100,
+    exp: 0,
+    plots: Array(6).fill(null),
+    seeds: { cabbage: 3, carrot: 1, tomato: 0, pumpkin: 0 },
+    friends: {},
+    stolenLog: {},
+    lastSave: Date.now(),
+  };
+}
+
+function initFriendFarm(friendId) {
+  const plots = Array(6).fill(null);
+  const cropTypes = Object.keys(CROPS);
+  const numPlanted = 3 + Math.floor(Math.random() * 3);
+  const indices = [0,1,2,3,4,5].sort(() => Math.random() - 0.5).slice(0, numPlanted);
+  indices.forEach(i => {
+    const type = cropTypes[Math.floor(Math.random() * cropTypes.length)];
+    plots[i] = {
+      type,
+      plantedAt: Date.now() - CROPS[type].growTime * 1000 - Math.random() * 60000,
+      stolen: false,
+    };
+  });
+  return { plots, lastRefresh: Date.now() };
+}
+
+function refreshFriendFarm(friendId) {
+  const farm = gameState.friends[friendId];
+  if (!farm) return;
+  const elapsed = Date.now() - farm.lastRefresh;
+  if (elapsed < 120000) return;
+  farm.lastRefresh = Date.now();
+  const cropTypes = Object.keys(CROPS);
+  farm.plots.forEach((plot, i) => {
+    if (!plot) {
+      if (Math.random() < 0.6) {
+        const type = cropTypes[Math.floor(Math.random() * cropTypes.length)];
+        farm.plots[i] = {
+          type,
+          plantedAt: Date.now() - CROPS[type].growTime * 1000 - Math.random() * 30000,
+          stolen: false,
+        };
+      }
+    } else if (plot.stolen) {
+      const type = cropTypes[Math.floor(Math.random() * cropTypes.length)];
+      farm.plots[i] = {
+        type,
+        plantedAt: Date.now() - CROPS[type].growTime * 1000 * Math.random(),
+        stolen: false,
+      };
+    }
+  });
+  delete gameState.stolenLog[friendId];
+}
+
+function saveGame() {
+  gameState.lastSave = Date.now();
+  localStorage.setItem('farmGame', JSON.stringify(gameState));
+}
+
+function loadGame() {
+  const saved = localStorage.getItem('farmGame');
+  if (saved) {
+    gameState = JSON.parse(saved);
+    if (!gameState.seeds) gameState.seeds = { cabbage: 0, carrot: 0, tomato: 0, pumpkin: 0 };
+    if (!gameState.stolenLog) gameState.stolenLog = {};
+    const elapsed = (Date.now() - gameState.lastSave) / 1000;
+    gameState.plots.forEach(plot => {
+      if (plot) {
+        // Time already advanced naturally since plantedAt is absolute
+      }
+    });
+    FRIENDS.forEach(f => {
+      if (!gameState.friends[f.id]) {
+        gameState.friends[f.id] = initFriendFarm(f.id);
+      }
+    });
+  } else {
+    gameState = getDefaultState();
+    FRIENDS.forEach(f => {
+      gameState.friends[f.id] = initFriendFarm(f.id);
+    });
+  }
+  saveGame();
+}
+
+// === Level System ===
+function getLevel() {
+  let lvInfo = LEVELS[0];
+  for (const l of LEVELS) {
+    if (gameState.exp >= l.expNeeded) lvInfo = l;
+    else break;
+  }
+  return lvInfo;
+}
+
+function getExpProgress() {
+  const current = getLevel();
+  const idx = LEVELS.indexOf(current);
+  if (idx >= LEVELS.length - 1) return 100;
+  const next = LEVELS[idx + 1];
+  const progress = (gameState.exp - current.expNeeded) / (next.expNeeded - current.expNeeded) * 100;
+  return Math.min(100, Math.max(0, progress));
+}
+
+function addExp(amount) {
+  const oldLv = getLevel().lv;
+  gameState.exp += amount;
+  const newLv = getLevel().lv;
+  if (newLv > oldLv) {
+    showLevelUp(getLevel());
+  }
+}
+
+function showLevelUp(lvInfo) {
+  const overlay = document.createElement('div');
+  overlay.className = 'level-up-overlay';
+  overlay.innerHTML = `
+    <div class="level-up-box">
+      <div class="lu-emoji">🎉</div>
+      <div class="lu-text">升级啦！</div>
+      <div class="lu-sub">Lv.${lvInfo.lv} ${lvInfo.title}</div>
+      ${lvInfo.lv === 3 ? '<div class="lu-sub">🍅 解锁番茄种子！</div>' : ''}
+      ${lvInfo.lv === 5 ? '<div class="lu-sub">🎃 解锁南瓜种子！</div>' : ''}
+      <button onclick="this.closest(\'.level-up-overlay\').remove()">太棒了！</button>
+    </div>
+  `;
+  document.body.appendChild(overlay);
+}
+
+// === Crop Helpers ===
+function getCropStage(plot) {
+  if (!plot) return null;
+  const crop = CROPS[plot.type];
+  const elapsed = (Date.now() - plot.plantedAt) / 1000;
+  const progress = Math.min(1, elapsed / crop.growTime);
+  if (progress >= 1) return { stage: 3, emoji: crop.stages[3], mature: true, progress: 1, name: crop.name };
+  const stageIdx = Math.floor(progress * 3);
+  return { stage: stageIdx, emoji: crop.stages[stageIdx], mature: false, progress, name: crop.name };
+}
+
+function formatTime(seconds) {
+  if (seconds <= 0) return '已成熟';
+  const m = Math.floor(seconds / 60);
+  const s = Math.floor(seconds % 60);
+  return m > 0 ? `${m}分${s}秒` : `${s}秒`;
+}
+
+function getRemainingTime(plot) {
+  if (!plot) return 0;
+  const crop = CROPS[plot.type];
+  const elapsed = (Date.now() - plot.plantedAt) / 1000;
+  return Math.max(0, crop.growTime - elapsed);
+}
+
+// === UI Rendering ===
+function updateStatusBar() {
+  const lv = getLevel();
+  document.getElementById('levelDisplay').textContent = `Lv.${lv.lv} ${lv.title}`;
+  document.getElementById('expFill').style.width = getExpProgress() + '%';
+  document.getElementById('coinsDisplay').textContent = `💰 ${gameState.coins}`;
+}
+
+function switchTab(tab) {
+  currentTab = tab;
+  currentFriendId = null;
+  document.querySelectorAll('.nav-tab').forEach(t => {
+    t.classList.toggle('active', t.dataset.tab === tab);
+  });
+  render();
+}
+
+function render() {
+  updateStatusBar();
+  const content = document.getElementById('content');
+  if (currentTab === 'farm') {
+    renderMyFarm(content);
+  } else if (currentTab === 'friends') {
+    if (currentFriendId) {
+      renderFriendFarm(content, currentFriendId);
+    } else {
+      renderFriendList(content);
+    }
+  } else if (currentTab === 'shop') {
+    renderShop(content);
+  }
+}
+
+function renderMyFarm(container) {
+  const seedCounts = Object.entries(gameState.seeds)
+    .filter(([_, count]) => count > 0)
+    .map(([type, count]) => `<div class="inv-item">${CROPS[type].stages[3]} <span class="inv-count">x${count}</span></div>`)
+    .join('');
+
+  let html = `<div class="farm-title">🌾 我的农场</div>`;
+  if (seedCounts) {
+    html += `<div class="inventory">${seedCounts}</div>`;
+  }
+  html += `<div class="farm-grid">`;
+  gameState.plots.forEach((plot, i) => {
+    const info = getCropStage(plot);
+    if (!plot) {
+      html += `
+        <div class="plot empty" onclick="onPlotClick(${i})">
+          <div class="plant-emoji">➕</div>
+          <div class="plot-label">空地 (点击种植)</div>
+        </div>`;
+    } else if (info.mature) {
+      html += `
+        <div class="plot mature" onclick="onPlotClick(${i})">
+          <div class="plant-emoji">${info.emoji}</div>
+          <div class="plot-label">${info.name} ✅</div>
+          <div class="timer">点击收获!</div>
+          <div class="progress-bar"><div class="progress-fill" style="width:100%"></div></div>
+        </div>`;
+    } else {
+      const remaining = getRemainingTime(plot);
+      html += `
+        <div class="plot" onclick="onPlotClick(${i})">
+          <div class="plant-emoji">${info.emoji}</div>
+          <div class="plot-label">${info.name}</div>
+          <div class="timer">${formatTime(remaining)}</div>
+          <div class="progress-bar"><div class="progress-fill" style="width:${info.progress * 100}%"></div></div>
+        </div>`;
+    }
+  });
+  html += `</div>`;
+  container.innerHTML = html;
+}
+
+function renderFriendList(container) {
+  let html = `<div class="farm-title">👥 好友列表</div><div class="friend-list">`;
+  FRIENDS.forEach(f => {
+    const farm = gameState.friends[f.id];
+    const matureCount = farm ? farm.plots.filter(p => p && !p.stolen && getCropStage(p)?.mature).length : 0;
+    const statusText = matureCount > 0 ? `🌟 ${matureCount}个作物已成熟` : '暂无成熟作物';
+    html += `
+      <div class="friend-card" onclick="visitFriend('${f.id}')">
+        <div class="friend-avatar">${f.avatar}</div>
+        <div class="friend-info">
+          <div class="friend-name">${f.name}的农场</div>
+          <div class="friend-status">${statusText}</div>
+        </div>
+        <div class="friend-arrow">›</div>
+      </div>`;
+  });
+  html += `</div>`;
+  container.innerHTML = html;
+}
+
+function renderFriendFarm(container, friendId) {
+  const friend = FRIENDS.find(f => f.id === friendId);
+  const farm = gameState.friends[friendId];
+  refreshFriendFarm(friendId);
+
+  let html = `
+    <button class="back-btn" onclick="currentFriendId=null;render()">‹ 返回好友列表</button>
+    <div class="farm-title">${friend.avatar} ${friend.name}的农场 ${friend.dog}</div>
+    <div class="farm-grid">`;
+
+  farm.plots.forEach((plot, i) => {
+    const info = getCropStage(plot);
+    if (!plot) {
+      html += `
+        <div class="plot empty">
+          <div class="plant-emoji">🟫</div>
+          <div class="plot-label">空地</div>
+        </div>`;
+    } else if (plot.stolen) {
+      html += `
+        <div class="plot">
+          <div class="plant-emoji">${info?.emoji || '🌱'}</div>
+          <div class="plot-label">${info?.name || ''}</div>
+          <div class="stolen-badge">✅</div>
+          <div class="timer">已偷过</div>
+        </div>`;
+    } else if (info.mature) {
+      html += `
+        <div class="plot mature" onclick="stealCrop('${friendId}', ${i})">
+          <div class="plant-emoji">${info.emoji}</div>
+          <div class="plot-label">${info.name}</div>
+          <div class="timer">😏 点击偷菜!</div>
+          <div class="progress-bar"><div class="progress-fill" style="width:100%"></div></div>
+        </div>`;
+    } else {
+      const remaining = getRemainingTime(plot);
+      html += `
+        <div class="plot">
+          <div class="plant-emoji">${info.emoji}</div>
+          <div class="plot-label">${info.name}</div>
+          <div class="timer">${formatTime(remaining)}</div>
+          <div class="progress-bar"><div class="progress-fill" style="width:${info.progress * 100}%"></div></div>
+        </div>`;
+    }
+  });
+  html += `</div>`;
+  container.innerHTML = html;
+}
+
+function renderShop(container) {
+  const lv = getLevel().lv;
+  let html = `<div class="farm-title">🏪 种子商店</div><div class="shop-list">`;
+  Object.entries(CROPS).forEach(([type, crop]) => {
+    const locked = lv < crop.unlockLv;
+    const canBuy = !locked && gameState.coins >= crop.cost;
+    const owned = gameState.seeds[type] || 0;
+    html += `
+      <div class="shop-item">
+        <div class="shop-emoji">${crop.stages[3]}</div>
+        <div class="shop-info">
+          <div class="shop-name">${crop.name}种子 ${owned > 0 ? `(已有${owned}个)` : ''}</div>
+          <div class="shop-desc">成长${crop.growTime}秒 · 收益💰${crop.sell} · 经验+${crop.exp}</div>
+        </div>
+        <button class="shop-buy" ${canBuy ? '' : 'disabled'} onclick="buySeed('${type}')">
+          ${locked ? `<span class="lock">🔒Lv.${crop.unlockLv}解锁</span>` : `💰${crop.cost}`}
+        </button>
+      </div>`;
+  });
+  html += `</div>`;
+  container.innerHTML = html;
+}
+
+// === Game Actions ===
+function onPlotClick(index) {
+  const plot = gameState.plots[index];
+  if (!plot) {
+    showSeedSelector(index);
+  } else {
+    const info = getCropStage(plot);
+    if (info.mature) {
+      harvestCrop(index);
+    } else {
+      showToast(`${info.name}还在生长中，${formatTime(getRemainingTime(plot))}后成熟`);
+    }
+  }
+}
+
+function showSeedSelector(plotIndex) {
+  const lv = getLevel().lv;
+  const overlay = document.createElement('div');
+  overlay.className = 'modal-overlay';
+  overlay.onclick = (e) => { if (e.target === overlay) overlay.remove(); };
+
+  let options = '';
+  Object.entries(CROPS).forEach(([type, crop]) => {
+    const locked = lv < crop.unlockLv;
+    const owned = gameState.seeds[type] || 0;
+    const hasSeeds = owned > 0;
+    const canPlant = !locked && hasSeeds;
+    options += `
+      <div class="seed-option ${canPlant ? '' : 'locked'}" onclick="${canPlant ? `plantSeed(${plotIndex},'${type}');this.closest('.modal-overlay').remove()` : ''}">
+        <div class="seed-emoji">${crop.stages[3]}</div>
+        <div class="seed-info">
+          <div class="seed-name">${crop.name} ${locked ? '🔒Lv.' + crop.unlockLv : ''}</div>
+          <div class="seed-detail">${crop.growTime}秒成熟 · 收益💰${crop.sell} · 库存:${owned}</div>
+        </div>
+        ${canPlant ? '<div class="seed-cost">种植</div>' : ''}
+      </div>`;
+  });
+
+  overlay.innerHTML = `
+    <div class="modal">
+      <h3>🌱 选择种子</h3>
+      ${options}
+      <button class="cancel-btn" onclick="this.closest('.modal-overlay').remove()">取消</button>
+    </div>`;
+  document.body.appendChild(overlay);
+}
+
+function plantSeed(plotIndex, type) {
+  if ((gameState.seeds[type] || 0) <= 0) {
+    showToast('种子不足，去商店购买吧！');
+    return;
+  }
+  gameState.seeds[type]--;
+  gameState.plots[plotIndex] = {
+    type,
+    plantedAt: Date.now(),
+  };
+  saveGame();
+  render();
+  showToast(`种下了${CROPS[type].name}！`);
+}
+
+function harvestCrop(index) {
+  const plot = gameState.plots[index];
+  if (!plot) return;
+  const crop = CROPS[plot.type];
+  const info = getCropStage(plot);
+  if (!info.mature) return;
+
+  gameState.coins += crop.sell;
+  addExp(crop.exp);
+  gameState.plots[index] = null;
+  saveGame();
+
+  showFloatText(`+💰${crop.sell}`, event);
+  render();
+}
+
+function buySeed(type) {
+  const crop = CROPS[type];
+  const lv = getLevel().lv;
+  if (lv < crop.unlockLv) {
+    showToast(`需要Lv.${crop.unlockLv}才能购买！`);
+    return;
+  }
+  if (gameState.coins < crop.cost) {
+    showToast('金币不足！');
+    return;
+  }
+  gameState.coins -= crop.cost;
+  gameState.seeds[type] = (gameState.seeds[type] || 0) + 1;
+  saveGame();
+  render();
+  showToast(`购买了${crop.name}种子！`);
+}
+
+function visitFriend(friendId) {
+  currentFriendId = friendId;
+  render();
+}
+
+function stealCrop(friendId, plotIndex) {
+  const farm = gameState.friends[friendId];
+  const plot = farm.plots[plotIndex];
+  if (!plot || plot.stolen) return;
+
+  const info = getCropStage(plot);
+  if (!info.mature) return;
+
+  const friend = FRIENDS.find(f => f.id === friendId);
+
+  // Dog catch check
+  if (Math.random() < DOG_CATCH_RATE) {
+    const msg = DOG_MESSAGES[Math.floor(Math.random() * DOG_MESSAGES.length)];
+    showDogAlert(friend, msg);
+    return;
+  }
+
+  // Successful steal
+  const crop = CROPS[plot.type];
+  const stolenAmount = Math.floor(crop.sell * 0.5);
+  gameState.coins += stolenAmount;
+  addExp(Math.floor(crop.exp * 0.5));
+  plot.stolen = true;
+  saveGame();
+
+  showFloatText(`+💰${stolenAmount}`, event);
+  showToast(`成功偷到${friend.name}的${crop.name}！`);
+  render();
+}
+
+function showDogAlert(friend, message) {
+  const overlay = document.createElement('div');
+  overlay.className = 'dog-alert';
+  overlay.innerHTML = `
+    <div class="dog-alert-box">
+      <div class="dog-emoji">${friend.dog}</div>
+      <p>${message}</p>
+      <p class="sub">${friend.name}的狗发现了你！</p>
+      <button onclick="this.closest('.dog-alert').remove()">溜了溜了 🏃</button>
+    </div>`;
+  document.body.appendChild(overlay);
+}
+
+// === UI Helpers ===
+function showToast(text) {
+  const existing = document.querySelector('.toast');
+  if (existing) existing.remove();
+  const toast = document.createElement('div');
+  toast.className = 'toast';
+  toast.textContent = text;
+  document.body.appendChild(toast);
+  setTimeout(() => toast.remove(), 2000);
+}
+
+function showFloatText(text, evt) {
+  const el = document.createElement('div');
+  el.className = 'float-text';
+  el.textContent = text;
+  if (evt && evt.clientX) {
+    el.style.left = evt.clientX + 'px';
+    el.style.top = evt.clientY + 'px';
+  } else {
+    el.style.left = '50%';
+    el.style.top = '40%';
+    el.style.transform = 'translateX(-50%)';
+  }
+  document.body.appendChild(el);
+  setTimeout(() => el.remove(), 1200);
+}
+
+// === Init ===
+loadGame();
+render();
+
+// Update every second for timers
+updateTimer = setInterval(() => {
+  if (currentTab === 'farm' || (currentTab === 'friends' && currentFriendId)) {
+    render();
+  }
+}, 1000);
+
+// Auto-save every 10 seconds
+setInterval(saveGame, 10000);
+</script>
+
+</body>
+</html>
